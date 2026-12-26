@@ -45,10 +45,14 @@ describe('createNineMensMorris', () => {
     for (const row of g.getGrid()) {
       for (const c of row) { if (typeof c.cellID === 'number' && c.cellID > 0) { ids.add(c.cellID); } }
     }
-    expect(ids.size).toBe(24);
+    expect([...ids].sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
     // connectCells stores the adjacency map at raw.models.CellConnections.
     const conn = g.raw.models.CellConnections;
     expect(conn[1]).toEqual([2, 10]);
     expect(conn[5]).toEqual([2, 4, 6, 8]);
+    // Adjacency must be mutual (a transposed/one-way neighbour would be a bug).
+    for (let id = 1; id <= 24; id++) {
+      for (const n of conn[id]) { expect(conn[n]).toContain(id); }
+    }
   });
 });
