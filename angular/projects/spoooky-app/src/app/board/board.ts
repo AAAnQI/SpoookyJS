@@ -50,8 +50,24 @@ export class Board {
     return c === 'clickedEntity' ? 'sel' : c === 'move_standard' ? 'target' : c === 'move_goal' ? 'capture' : '';
   }
 
+  /** The mill board is a graph: cells carry baseClass tokens dot / horizontalLine / verticalLine / disabled.
+   *  Substring match is safe for the current token vocabulary — no other game's baseClass contains
+   *  'dot' / 'Line' / 'disabled' (others use only gridCellBlack/White). Revisit if that vocabulary grows. */
+  readonly graphBoard = computed(() =>
+    this.cells().some((c) => {
+      const b = c?.baseClass ?? '';
+      return b.includes('dot') || b.includes('Line');
+    }));
+
+  private tokens(i: number): string { return this.cells()[i]?.baseClass ?? ''; }
+  isDot(i: number): boolean { return this.tokens(i).includes('dot'); }
+  isHLine(i: number): boolean { return this.tokens(i).includes('horizontalLine'); }
+  isVLine(i: number): boolean { return this.tokens(i).includes('verticalLine'); }
+  isDisabled(i: number): boolean { return this.tokens(i).includes('disabled'); }
+
   /** Board is a flat row-major array; cells carry no x/y, so derive them from the index. */
   onCellClick(index: number): void {
+    if (this.isDisabled(index)) { return; } // Mühle: nur die Punkt-Felder sind spielbar.
     const cols = this.columns();
     const x = index % cols;
     const y = Math.floor(index / cols);

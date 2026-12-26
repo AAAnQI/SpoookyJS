@@ -283,11 +283,9 @@ export class GameEngineService {
   private refreshStatus(): void {
     if (this.gameState() === 'END') { this.statusText.set('Spiel beendet.'); return; }
     if (this.currentPlayerType() === 'ARTIFICIAL') { this.statusText.set('KI denkt …'); return; }
-    // Zweiteiliger Zug (Amazonen): nach dem Ziehen ist die Engine im PLACING-Modus → Pfeil schießen.
-    if (this.active.movesThenPlaces && this.game?.getGameMode() === 'PLACING') {
-      this.statusText.set('Amazone gezogen — jetzt Pfeil schießen.');
-      return;
-    }
+    // Datengetriebener Phasen-Hinweis je Engine-Spielmodus (Amazonen PLACING, Mühle FREE CAPTURE, …).
+    const hint = this.active.modeHints?.[this.game?.getGameMode() ?? ''];
+    if (hint) { this.statusText.set(hint); return; }
     this.statusText.set('Du bist am Zug.');
   }
 }

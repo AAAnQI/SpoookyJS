@@ -7,6 +7,7 @@ import { DEFAULT_AI_CONFIG } from './ai-config';
 import { setMemoryEnabled, isMemoryEnabled, hasStoredMemory, resetMemory, setActiveMemory, onMemorySaved } from './agent-memory';
 import { GameEngineService } from './game-engine.service';
 import { createAmazons } from './games/amazons.game';
+import { GAMES } from './games/registry';
 
 const occupied = (board: any[]): number[] => board.map((c) => (c?.image ? 1 : 0));
 
@@ -552,5 +553,52 @@ describe('GameEngineService – Amazonen Phasen-Hinweis', () => {
     svc.cellClicked(0, 0); // platzieren -> freie Felder sind move_place, dürfen NICHT leuchten
     expect(svc.statusText()).not.toBe('Amazone gezogen — jetzt Pfeil schießen.');
     expect(svc.board().every((c) => c.cellClass !== 'move_standard')).toBe(true);
+  });
+});
+
+describe('GameEngineService – modeHints Status', () => {
+  beforeEach(() => {
+    setWorkerMode('sync');
+    setSeed(42);
+    try { localStorage.clear(); } catch { /* ignore */ }
+    resetMemory(); setActiveMemory(null); setMemoryEnabled(false);
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, json: async () => ({ bestAgentEnsemble: [], learnModule: { rewards: {}, gameStates: {} } }),
+    })));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    try { localStorage.clear(); } catch { /* ignore */ }
+    resetMemory(); setActiveMemory(null); setMemoryEnabled(false);
+  });
+
+  it('zeigt bei Amazonen nach dem Zug weiterhin den PLACING-Hinweis (jetzt via modeHints)', async () => {
+    const svc = TestBed.inject(GameEngineService);
+    await svc.selectGame('amazons');
+    svc.cellClicked(0, 6); // weiße Amazone wählen
+    svc.cellClicked(0, 5); // ziehen -> PLACING
+    expect(svc.statusText()).toBe('Amazone gezogen — jetzt Pfeil schießen.');
+  });
+
+  it('zeigt bei TicTacToe keinen Phasen-Hinweis', async () => {
+    const svc = TestBed.inject(GameEngineService);
+    await svc.selectGame('tictactoe');
+    expect(svc.statusText()).toBe('Du bist am Zug.');
+  });
+});
+
+describe('Registry – Mühle', () => {
+  it('registriert Mühle 13×13 mit FREE-CAPTURE-modeHint und ohne movesThenPlaces', () => {
+    const mill = GAMES.find((g) => g.id === 'ninemensmorris')!;
+    expect(mill).toBeTruthy();
+    expect(mill.columns).toBe(13);
+    expect(mill.rows).toBe(13);
+    expect(mill.movesThenPlaces).toBeFalsy();
+    expect(mill.modeHints?.['FREE CAPTURE']).toBe('Mühle! Entferne einen gegnerischen Stein.');
+  });
+
+  it('Amazonen tragen den PLACING-modeHint', () => {
+    const amazons = GAMES.find((g) => g.id === 'amazons')!;
+    expect(amazons.modeHints?.['PLACING']).toBe('Amazone gezogen — jetzt Pfeil schießen.');
   });
 });
