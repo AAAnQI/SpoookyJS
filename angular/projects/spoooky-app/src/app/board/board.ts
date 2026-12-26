@@ -50,7 +50,9 @@ export class Board {
     return c === 'clickedEntity' ? 'sel' : c === 'move_standard' ? 'target' : c === 'move_goal' ? 'capture' : '';
   }
 
-  /** The mill board is a graph: cells carry baseClass tokens dot / horizontalLine / verticalLine / disabled. */
+  /** The mill board is a graph: cells carry baseClass tokens dot / horizontalLine / verticalLine / disabled.
+   *  Substring match is safe for the current token vocabulary — no other game's baseClass contains
+   *  'dot' / 'Line' / 'disabled' (others use only gridCellBlack/White). Revisit if that vocabulary grows. */
   readonly graphBoard = computed(() =>
     this.cells().some((c) => {
       const b = c?.baseClass ?? '';

@@ -64,24 +64,26 @@
     }
     .cell.disabled { cursor: default; }
     // Spielbare Knoten: kleiner Kreis, zentriert (Flex zentriert bereits).
+    // Theme-abhängig (--text): Ring + Füllung kontrastieren im Hell- UND Dunkel-Modus
+    // (hartkodiertes #ddd würde auf hellem Hintergrund verschwinden).
     .cell.dot::before {
       content: '';
       position: absolute; // aus dem Flex-Fluss, sonst stünde der Stein neben dem Punkt.
       width: 34%; height: 34%;
       border-radius: 50%;
-      background: #ddd;
-      border: 1px solid #aaa;
+      background: color-mix(in srgb, var(--text) 30%, transparent);
+      border: 1px solid var(--text);
     }
-    // Verbindungslinien über Pseudo-Elemente (wie im alten Brett).
+    // Verbindungslinien über Pseudo-Elemente (wie im alten Brett), theme-abhängig.
     .cell.horizontalLine::before {
       content: '';
       position: absolute; top: 50%; left: 0; right: 0;
-      border-top: 2px solid #333;
+      border-top: 2px solid color-mix(in srgb, var(--text) 45%, transparent);
     }
     .cell.verticalLine::before {
       content: '';
       position: absolute; top: 0; bottom: 0; left: 50%;
-      border-left: 2px solid #333;
+      border-left: 2px solid color-mix(in srgb, var(--text) 45%, transparent);
     }
     // Gesetzte Steine überdecken den Punkt.
     .cell img { width: 76%; height: 76%; position: relative; z-index: 1; }
