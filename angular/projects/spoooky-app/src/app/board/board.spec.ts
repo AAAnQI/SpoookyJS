@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { setSeed } from 'spoooky-core';
 import { createTicTacToe } from '../games/tictactoe.game';
 import { createCheckers } from '../games/checkers.game';
+import { createNineMensMorris } from '../games/ninemensmorris.game';
 import { setWorkerMode } from '../engine-runtime';
 import { setMemoryEnabled, setActiveMemory, resetMemory, onMemorySaved } from '../agent-memory';
 import { GameEngineService } from '../game-engine.service';
@@ -186,5 +187,50 @@ describe('Board – nicht-quadratisches Brett (5×6)', () => {
     const spy = vi.spyOn(engine, 'cellClicked');
     comp.onCellClick(7); // Index 7 bei 5 Spalten => (2,1)
     expect(spy).toHaveBeenCalledWith(2, 1);
+  });
+});
+
+describe('Board – Mühle Graph-Brett', () => {
+  let fixture: ComponentFixture<Board>;
+  let engine: GameEngineService;
+  let el: HTMLElement;
+
+  beforeEach(async () => {
+    setWorkerMode('sync');
+    setSeed(42);
+    await TestBed.configureTestingModule({ imports: [Board] }).compileComponents();
+    engine = TestBed.inject(GameEngineService);
+    engine.newGame(createNineMensMorris);
+    fixture = TestBed.createComponent(Board);
+    el = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+  });
+
+  it('renders 169 cells and marks the board as a graph board', () => {
+    expect(el.querySelectorAll('.cell').length).toBe(169);
+    expect(el.querySelector('.board')!.classList.contains('graph')).toBe(true);
+  });
+
+  it('renders dot, line and disabled cells from baseClass', () => {
+    expect(el.querySelectorAll('.cell.dot').length).toBe(24);
+    expect(el.querySelectorAll('.cell.horizontalLine').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('.cell.verticalLine').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('.cell.disabled').length).toBeGreaterThan(0);
+  });
+
+  it('a disabled cell is inert (click does not change the board)', async () => {
+    const disabled = el.querySelector<HTMLButtonElement>('.cell.disabled')!;
+    const before = JSON.stringify(engine.board().map((c) => c.image ?? 0));
+    disabled.click();
+    await fixture.whenStable();
+    expect(JSON.stringify(engine.board().map((c) => c.image ?? 0))).toBe(before);
+  });
+
+  it('a dot cell is playable (click places a stone)', async () => {
+    const dot = el.querySelector<HTMLButtonElement>('.cell.dot')!;
+    dot.click();
+    await fixture.whenStable();
+    const placed = engine.board().filter((c) => c.image).length;
+    expect(placed).toBeGreaterThanOrEqual(1);
   });
 });
